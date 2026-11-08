@@ -185,7 +185,6 @@ private struct PhoneSettingsView: View {
                 DisclosureGroup("Permissions") {
                     if let snapshot = model.snapshot {
                         ForEach(snapshot.permissions) { detail in LabeledContent(detail.title, value: MovementCopy.permissionValue(detail.value)) }
-                        Text(MovementCopy.healthNote).font(.footnote).foregroundStyle(.secondary)
                     } else { Text("Open Settings → Permissions on your Watch to get connected.").foregroundStyle(.secondary) }
                 }
                 NavigationLink {

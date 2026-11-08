@@ -28,10 +28,21 @@ final class CompanionConnection: NSObject, WCSessionDelegate {
         } catch { onError?(error.localizedDescription) }
     }
 
+    nonisolated private static func isMissingCompanion(_ error: Error) -> Bool {
+        #if os(watchOS)
+        let error = error as NSError
+        return error.domain == WCErrorDomain && error.code == WCError.Code.companionAppNotInstalled.rawValue
+        #else
+        return false
+        #endif
+    }
+
     private func flushSnapshot() {
         guard let session, session.activationState == .activated, let latestSnapshot else { return }
         do { try session.updateApplicationContext(["snapshot": latestSnapshot]) }
-        catch { onError?("Snapshot sync: \(error.localizedDescription)") }
+        catch {
+            if !Self.isMissingCompanion(error) { onError?("Snapshot sync: \(error.localizedDescription)") }
+        }
     }
 
     func send(_ payload: CompanionPacket.Payload) {
@@ -91,7 +102,7 @@ final class CompanionConnection: NSObject, WCSessionDelegate {
 
     nonisolated func session(_ session: WCSession, activationDidCompleteWith activationState: WCSessionActivationState, error: Error?) {
         let snapshot = session.receivedApplicationContext["snapshot"] as? Data
-        let errorDescription = error?.localizedDescription
+        let errorDescription = error.flatMap { Self.isMissingCompanion($0) ? nil : $0.localizedDescription }
         Task { @MainActor in
             if let errorDescription { self.onError?(errorDescription) }
             self.updateStatus()
@@ -113,6 +124,7 @@ final class CompanionConnection: NSObject, WCSessionDelegate {
 
     nonisolated func session(_ session: WCSession, didFinish userInfoTransfer: WCSessionUserInfoTransfer, error: Error?) {
         guard let error else { return }
+        let missingCompanion = Self.isMissingCompanion(error)
         let description = error.localizedDescription
         let data = userInfoTransfer.userInfo["packet"] as? Data
         Task { @MainActor in
@@ -121,7 +133,9 @@ final class CompanionConnection: NSObject, WCSessionDelegate {
                 if !outbox.contains(data) { outbox.append(data) }
                 UserDefaults.standard.set(outbox, forKey: self.outboxKey)
             }
-            self.onError?("Companion transfer will retry on the next connection: \(description)")
+            if !missingCompanion {
+                self.onError?("Companion transfer will retry on the next connection: \(description)")
+            }
         }
     }
 

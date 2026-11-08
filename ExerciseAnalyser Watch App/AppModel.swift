@@ -89,6 +89,9 @@ final class AppModel {
             let url = directory.appendingPathComponent("Study/study.json")
             store = StudyStore.loaded(try await StudyStore.loadState(from: url), url: url)
             store?.sessionID = sessionID
+#if DEBUG
+            try store?.seedDevelopmentHistory()
+#endif
         } catch { message = "Study data could not be opened: \(error.localizedDescription) Monitoring is disabled to protect existing logs." }
         if let data = UserDefaults.standard.data(forKey: "pendingBackgroundRefresh") {
             pendingRefresh = try? JSONDecoder().decode(RefreshRequest.self, from: data)
@@ -236,7 +239,6 @@ final class AppModel {
             try await services.health.requestAccess()
             healthConfigured = true
             record(.init(date: Date(), kind: "permission_result", source: "app", detail: "Health authorization flow completed. Individual read grants are not disclosed."))
-            message = "Health configured. Your permission choices are saved. Apple does not disclose individual read grants; available samples appear in Signals."
             if settings.monitoring { services.health.stopObserving(); startObservers() }
             await evaluate(source: "health_permission_changed")
         } catch {
@@ -256,7 +258,7 @@ final class AppModel {
             calendarAccess = EKEventStore.authorizationStatus(for: .event) == .fullAccess
             availableCalendars = services.calendar.availableCalendars
             record(.init(date: Date(), kind: "permission_result", source: "calendar", detail: allowed ? "full_access" : "not_granted"))
-            message = calendarAccess ? "Calendar enabled. Choose calendars in Settings." : "Calendar permission was not granted."
+            if !calendarAccess { message = "Calendar permission was not granted." }
             await evaluate(source: "calendar_permission_changed")
         } catch {
             record(.init(date: Date(), kind: "permission_error", source: "calendar", detail: error.localizedDescription))
@@ -274,7 +276,7 @@ final class AppModel {
             try await services.motion.requestAccess()
             motionAccess = CMMotionActivityManager.authorizationStatus() == .authorized
             record(.init(date: Date(), kind: "permission_result", source: "motion", attributes: ["authorizationStatus": String(CMMotionActivityManager.authorizationStatus().rawValue)]))
-            message = motionAccess ? "Motion enabled. Activity history will appear when available." : "Motion permission was not granted. Check Motion & Fitness access in Settings."
+            if !motionAccess { message = "Motion permission was not granted. Check Motion & Fitness access in Settings." }
             await evaluate(source: "motion_permission_changed")
         } catch {
             motionAccess = CMMotionActivityManager.authorizationStatus() == .authorized
@@ -293,7 +295,7 @@ final class AppModel {
             _ = try await notifications.requestAccess()
             notificationAccess = await notifications.isAuthorized()
             record(.init(date: Date(), kind: "permission_result", source: "notifications", detail: notificationAccess ? "enabled" : "disabled"))
-            message = notificationAccess ? "Notifications enabled." : "Notifications are disabled. You can enable them in Settings."
+            if !notificationAccess { message = "Notifications are disabled. You can enable them in Settings." }
             await evaluate(source: "notification_permission_changed")
         } catch {
             record(.init(date: Date(), kind: "permission_error", source: "notifications", detail: error.localizedDescription))

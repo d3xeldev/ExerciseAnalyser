@@ -8,7 +8,6 @@ nonisolated enum MovementCopy {
     static let reminderTiming = "Choose how long to wait after little movement, the gap between reminders, and the hours that suit you."
     static let calendarNote = "Reminders wait while your selected calendars say you’re busy."
     static let suggestionNote = "Your choices help shape future suggestions. Mix in surprise choices for more variety; familiar exercises may still appear."
-    static let healthNote = "Apple keeps individual Health permissions private. If readings stay unavailable, check your Health permissions."
     static let timerIntro = "Give yourself more time before your watch returns to the clock."
     static let timerPath = "On your Watch: Settings → General → Return to Clock → ExerciseAnalyser → Custom → After 1 hour."
     static let timerNote = "Your screen can still dim, and you can leave the app whenever you like."

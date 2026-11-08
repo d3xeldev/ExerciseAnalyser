@@ -424,7 +424,7 @@
 				INFOPLIST_FILE = "ExerciseAnalyser-Watch-Info.plist";
 				INFOPLIST_KEY_CFBundleDisplayName = ExerciseAnalyser;
 				INFOPLIST_KEY_NSCalendarsFullAccessUsageDescription = "Read busy times to avoid interrupting events and fit movement into free time. The app never changes your calendar.";
-				INFOPLIST_KEY_NSHealthShareUsageDescription = "Use activity, heart rate, sleep, and workouts to find suitable moments for movement breaks.";
+				INFOPLIST_KEY_NSHealthShareUsageDescription = "Use activity, heart rate, sleep and workouts to find suitable moments for movement breaks.";
 				INFOPLIST_KEY_NSMotionUsageDescription = "Use motion history to avoid reminders while moving or travelling and estimate low-movement periods.";
 				INFOPLIST_KEY_UISupportedInterfaceOrientations = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown";
 				INFOPLIST_KEY_WKCompanionAppBundleIdentifier = com.d3xel.ExerciseAnalyser;
@@ -463,7 +463,7 @@
 				INFOPLIST_FILE = "ExerciseAnalyser-Watch-Info.plist";
 				INFOPLIST_KEY_CFBundleDisplayName = ExerciseAnalyser;
 				INFOPLIST_KEY_NSCalendarsFullAccessUsageDescription = "Read busy times to avoid interrupting events and fit movement into free time. The app never changes your calendar.";
-				INFOPLIST_KEY_NSHealthShareUsageDescription = "Use activity, heart rate, sleep, and workouts to find suitable moments for movement breaks.";
+				INFOPLIST_KEY_NSHealthShareUsageDescription = "Use activity, heart rate, sleep and workouts to find suitable moments for movement breaks.";
 				INFOPLIST_KEY_NSMotionUsageDescription = "Use motion history to avoid reminders while moving or travelling and estimate low-movement periods.";
 				INFOPLIST_KEY_UISupportedInterfaceOrientations = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown";
 				INFOPLIST_KEY_WKCompanionAppBundleIdentifier = com.d3xel.ExerciseAnalyser;

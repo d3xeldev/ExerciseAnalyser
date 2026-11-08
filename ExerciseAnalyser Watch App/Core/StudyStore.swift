@@ -39,6 +39,56 @@ nonisolated final class StudyStore {
         store.memoryOnly = false
         return store
     }
+    #if DEBUG
+    /// Synthetic history for fresh development installs; never invent Health observations.
+    func seedDevelopmentHistory(now: Date = Date(), calendar: Calendar = .current) throws {
+        guard state.prompts.isEmpty,
+              !state.events.contains(where: { $0.kind == "development_history_seeded" }) else { return }
+        let marker = "development_history_seeded"
+        let efforts = Effort.allCases
+        var days: [[Effort]] = [[], [], efforts, efforts,
+                               Array(efforts.shuffled().prefix(2)),
+                               Array(efforts.shuffled().prefix(2)), [efforts.randomElement()!]]
+        days.shuffle()
+        let misses = [0, 0, 1, 2, 3, 4, Int.random(in: 1...3)].shuffled()
+        try transaction { state in
+            for index in 0..<7 {
+                let day = calendar.date(byAdding: .day, value: index - 7, to: calendar.startOfDay(for: now))!
+                var outcomes = days[index].map { Optional($0) }
+                outcomes += Array<Effort?>(repeating: nil, count: misses[index])
+                outcomes.shuffle()
+                for (slot, effort) in outcomes.enumerated() {
+                    let date = calendar.date(byAdding: .minute, value: 8 * 60 + slot * 90 + Int.random(in: 0...40), to: day)!
+                    let options = efforts.map { level in
+                        let candidates = Exercise.catalog.filter { $0.effort == level }
+                        return ExerciseOption(exercise: candidates.randomElement()!, method: .coldStartRandom,
+                            candidateIDs: candidates.map(\.id), preferenceScores: [:], selectionProbability: 1 / Double(candidates.count))
+                    }
+                    var prompt = ExercisePrompt(id: UUID(), createdAt: date, expiresAt: date.addingTimeInterval(900),
+                        context: ContextSnapshot(date: date, localHour: calendar.component(.hour, from: date)),
+                        decision: .init(shouldNotify: true, score: 0, reasons: ["Synthetic development history"], availableMinutes: 15),
+                        settings: state.settings, policyVersion: marker, method: .coldStartRandom, methodProbability: 1,
+                        options: options, status: .expired, scheduledAt: date)
+                    if let effort, let option = options.first(where: { $0.exercise.effort == effort }) {
+                        prompt.status = .selected
+                        prompt.selectedExerciseID = option.id
+                        prompt.openedAt = date.addingTimeInterval(30)
+                        prompt.respondedAt = date.addingTimeInterval(45)
+                        prompt.completedAt = date.addingTimeInterval(45 + Double(option.exercise.minutes * 60))
+                    }
+                    state.prompts.append(prompt)
+                    state.events.append(.init(date: prompt.completedAt ?? prompt.expiresAt,
+                        kind: effort == nil ? "expired_no_response" : "completed", promptID: prompt.id,
+                        source: "development_seed", detail: "Synthetic test record; no Health or movement evidence."))
+                }
+            }
+            state.events.sort { $0.date < $1.date }
+            state.events.append(.init(date: now, kind: marker, source: "development_seed",
+                detail: "Seeded seven previous calendar days once for this development install."))
+        }
+    }
+    #endif
+
     private var settingsJournalURL: URL { url.appendingPathExtension("settings") }
 
     private struct SettingsCommit: Codable, Sendable {

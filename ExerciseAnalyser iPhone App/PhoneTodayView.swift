@@ -7,6 +7,7 @@ struct PhoneTodayView: View {
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
     @ScaledMetric(relativeTo: .largeTitle) private var interventionSize = 96
+    @AppStorage("phone.reminders") private var reminders = true
     @State private var showingSync = false
     @State private var selectedMetric: WeeklyMetric?
     @ScaledMetric(relativeTo: .caption) private var weekColumnWidth = 28
@@ -17,6 +18,10 @@ struct PhoneTodayView: View {
     private var snapshot: CompanionSnapshot? {
         guard let snapshot = model.snapshot, snapshot.dataAvailable else { return nil }
         return snapshot
+    }
+
+    private var remindersPaused: Bool {
+        !reminders || snapshot?.monitoring == false
     }
 
     var body: some View {
@@ -93,7 +98,7 @@ struct PhoneTodayView: View {
 
     private func watchGlow(at now: Date) -> some View {
         let day = snapshot?.days.last { Calendar.current.isDate($0.date, inSameDayAs: now) }
-        let color = MovementPalette.effort(day?.selections?.dominant)
+        let color = remindersPaused ? Color.gray : MovementPalette.effort(day?.selections?.dominant)
         return GeometryReader { geometry in
             RadialGradient(
                 stops: [
@@ -112,14 +117,22 @@ struct PhoneTodayView: View {
     private func hero(_ snapshot: CompanionSnapshot, now: Date) -> some View {
         let today = snapshot.days.last { Calendar.current.isDate($0.date, inSameDayAs: now) }
         return VStack(spacing: 4) {
-            Text(now.formatted(.dateTime.weekday(.wide).month(.abbreviated).day()))
-                .font(.subheadline).foregroundStyle(.white.opacity(0.75))
-            Text(today.map { $0.completed.formatted() } ?? "—")
-                .font(.system(size: interventionSize, weight: .bold, design: .rounded))
-                .foregroundStyle(.white)
-                .minimumScaleFactor(0.5).lineLimit(1)
-                .modifier(PhoneNumericTransition(value: today?.completed))
-            Text("breaks completed today")
+            if remindersPaused {
+                Image(systemName: "pause.circle.fill")
+                    .font(.system(size: interventionSize - 20, weight: .medium))
+                    .padding(.bottom, 16)
+                    .foregroundStyle(.white)
+                    .accessibilityLabel("Paused")
+            } else {
+                Text(now.formatted(.dateTime.weekday(.wide).month(.abbreviated).day()))
+                    .font(.subheadline).foregroundStyle(.white.opacity(0.75))
+                Text(today.map { $0.completed.formatted() } ?? "—")
+                    .font(.system(size: interventionSize, weight: .bold, design: .rounded))
+                    .foregroundStyle(.white)
+                    .minimumScaleFactor(0.5).lineLimit(1)
+                    .modifier(PhoneNumericTransition(value: today?.completed))
+            }
+            Text(remindersPaused ? "Enable monitoring in Settings" : "breaks completed today")
                 .font(.title3).multilineTextAlignment(.center)
         }
         .frame(maxWidth: .infinity)
@@ -339,22 +352,7 @@ struct PhoneTodayView: View {
     NavigationStack { PhoneTodayView(model: .preview(snapshot: PhoneModel.previewSnapshot(selectedEffort: "challenge")), openSettings: {}, openPrompt: { _ in }) }
 }
 
-#Preview("Today · Narrow layout") {
-    NavigationStack { PhoneTodayView(model: .preview(snapshot: PhoneModel.previewSnapshot()), openSettings: {}, openPrompt: { _ in }) }
-        .frame(width: 320)
-}
-
 #Preview("Today · Missing signals & paused") {
     NavigationStack { PhoneTodayView(model: .preview(snapshot: PhoneModel.previewSnapshot(missingSignals: true)), openSettings: {}, openPrompt: { _ in }) }
-}
-
-#Preview("Today · Accessibility text") {
-    NavigationStack { PhoneTodayView(model: .preview(snapshot: PhoneModel.previewSnapshot()), openSettings: {}, openPrompt: { _ in }) }
-        .environment(\.dynamicTypeSize, .accessibility3)
-}
-
-#Preview("Today · Dark mode") {
-    NavigationStack { PhoneTodayView(model: .preview(snapshot: PhoneModel.previewSnapshot()), openSettings: {}, openPrompt: { _ in }) }
-        .preferredColorScheme(.dark)
 }
 #endif

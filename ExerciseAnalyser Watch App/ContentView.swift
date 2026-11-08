@@ -318,21 +318,21 @@ struct ContentView: View {
 
     private func monitoringStatus(at date: Date) -> (title: String, detail: String, symbol: String, color: Color) {
         if !model.dataAvailable {
-            return ("Monitoring unavailable", "Study data could not be opened.", "exclamationmark.triangle.fill", .yellow)
+            return ("Monitoring unavailable", "Study data could not be opened", "exclamationmark.triangle.fill", .yellow)
         }
         if model.refreshingAccess {
             return ("Checking access", "Checking your permissions…", "ellipsis.circle", .secondary)
         }
         if !missingPermissions.isEmpty {
-            return ("Permissions needed", "Enable \(missingPermissions.joined(separator: ", ")) in Settings → Permissions.", "exclamationmark.triangle.fill", .yellow)
+            return ("Permissions", "Go to Settings → Permissions", "exclamationmark.triangle.fill", .yellow)
         }
         if !model.settings.monitoring {
-            return ("Monitoring paused", "Enable monitoring in Settings.", "pause.circle.fill", .secondary)
+            return ("Paused", "Enable monitoring in Settings", "pause.circle.fill", .secondary)
         }
         if !ReminderPlanning.active(at: date, settings: model.settings, calendar: .current) {
-            return ("Winding down", "Reminders are resting outside your alert hours.", "bed.double.fill", .purple)
+            return ("Winding down", "Outside of your alert hours", "bed.double.fill", .purple)
         }
-        return ("Monitoring", "Looking for a good moment to move.", "checkmark.circle.fill", .mint)
+        return ("Monitoring", "Looking for a good moment to move", "checkmark.circle.fill", .mint)
     }
 
     private func metricCard(_ title: String, value: Double?, unit: String, symbol: String, color: Color,
@@ -722,7 +722,6 @@ private struct PermissionsView: View {
                 Button(model.notificationAccess ? "Notifications enabled" : "Allow notifications") { Task { await model.requestNotifications() } }
                     .disabled(model.notificationAccess)
             }.disabled(model.requestingAccess || model.refreshingAccess)
-            Text(MovementCopy.healthNote).font(.footnote).foregroundStyle(.secondary)
         }.navigationTitle("Permissions")
             .blockingProgress(model.refreshingAccess ? "Checking access…" : nil)
     }

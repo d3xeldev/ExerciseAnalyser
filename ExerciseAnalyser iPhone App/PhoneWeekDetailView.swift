@@ -59,6 +59,7 @@ struct DailyDetailView: View {
     let metric: WeeklyMetric
     @Environment(\.dismiss) private var dismiss
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var selectedIndex: Int
     @ScaledMetric(relativeTo: .caption) private var chartLabelHeight = 20
     @ScaledMetric(relativeTo: .caption2) private var chartAxisWidth = 32
@@ -141,10 +142,11 @@ struct DailyDetailView: View {
                                 Capsule()
                                     .fill(LinearGradient(gradient: (value ?? 0) > 0 ? metric.gradient(for: day) : Gradient(colors: [.white.opacity(value == nil ? 0.15 : 0.5)]), startPoint: .bottom, endPoint: .top))
                                     .frame(width: barWidth, height: barHeight)
-                                    .opacity(index == selectedIndex ? 1 : 0.75)
                                     .background {
                                         Capsule()
-                                            .fill(index == selectedIndex ? .white.opacity(0.12) : .clear)
+                                            .fill(.white.opacity(0.12))
+                                            .opacity(index == selectedIndex ? 1 : 0)
+                                            .animation(reduceMotion ? nil : .easeInOut(duration: 0.2), value: selectedIndex)
                                             .padding(-selectionPadding)
                                     }
                                     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
@@ -157,7 +159,7 @@ struct DailyDetailView: View {
                             .frame(maxWidth: .infinity)
                             .contentShape(Rectangle())
                         }
-                        .buttonStyle(.plain)
+                        .buttonStyle(ChartBarButtonStyle())
                         .accessibilityLabel(day.date.formatted(date: .complete, time: .omitted))
                         .accessibilityValue(metric.accessibilityValue(for: day))
                         .accessibilityAddTraits(index == selectedIndex ? .isSelected : [])
@@ -239,3 +241,9 @@ struct DailyDetailView: View {
         .preferredColorScheme(.dark).tint(MovementPalette.low)
 }
 #endif
+
+private struct ChartBarButtonStyle: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+    }
+}
